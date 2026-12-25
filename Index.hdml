@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>[Aapka Naam] Multi-Tool Photo Hub - BG Remover, Merge, Image to PDF</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- jsPDF library for Image to PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- @imgly/background-removal for BG Erase -->
+    <script src="https://cdn.jsdelivr.net/npm/@imgly/background-removal@2.0.1/dist/bundle.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col justify-between">
+
+    <!-- Header & Navigation -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <h1 class="text-2xl font-black text-indigo-600">[Aapka Naam] Tools</h1>
+            
+            <!-- Tool Switch Tabs -->
+            <nav class="flex gap-2 bg-slate-100 p-1.5 rounded-xl">
+                <button onclick="switchTab('bg-remover')" id="tab-bg-remover" class="tab-btn active bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+                    ✂️ BG Remover
+                </button>
+                <button onclick="switchTab('image-merge')" id="tab-image-merge" class="tab-btn text-slate-600 hover:text-slate-900 text-sm font-semibold px-4 py-2 rounded-lg transition">
+                    🔗 Merge Images
+                </button>
+                <button onclick="switchTab('img-to-pdf')" id="tab-img-to-pdf" class="tab-btn text-slate-600 hover:text-slate-900 text-sm font-semibold px-4 py-2 rounded-lg transition">
+                    📄 Image to PDF
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="w-full max-w-4xl mx-auto px-6 py-12 flex-grow">
+
+        <!-- ================= TOOL 1: BG REMOVER ================= -->
+        <section id="tool-bg-remover" class="tool-section">
+            <div class="text-center mb-8">
+                <span class="bg-indigo-100 text-indigo-700 text-xs font-semibold px-3 py-1 rounded-full">AI-Powered • Fast</span>
+                <h2 class="text-3xl font-extrabold text-slate-900 mt-2">Remove Image Background</h2>
+                <p class="text-slate-500">Upload your photo and instantly erase the background.</p>
+            </div>
+            <!-- Upload Area -->
+            <div class="bg-white border-2 border-dashed border-indigo-200 rounded-2xl p-8 shadow-sm flex flex-col items-center justify-center min-h-[300px]">
+                <input type="file" id="bgInput" accept="image/*" class="hidden">
+                <div id="bgPrompt" onclick="document.getElementById('bgInput').click()" class="cursor-pointer flex flex-col items-center">
+                    <div class="p-4 bg-indigo-50 rounded-full text-indigo-600 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    </div>
+                    <button class="bg-indigo-600 text-white font-medium px-6 py-2.5 rounded-lg">Upload Photo</button>
+                </div>
+                <div id="bgLoading" class="hidden text-center">
+                    <div class="animate-spin rounded-full h-10 w-10 border-4 border-indigo-600 border-t-transparent mx-auto mb-4"></div>
+                    <p class="text-indigo-600 font-medium">Removing background...</p>
+                </div>
+                <div id="bgResult" class="hidden flex flex-col items-center">
+                    <img id="bgOutput" class="max-h-64 object-contain rounded-lg border border-slate-200 mb-4 bg-checkerboard" />
+                    <a id="bgDownload" download="bg-removed.png" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-6 py-2.5 rounded-lg transition">Download PNG</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TOOL 2: MERGE IMAGES ================= -->
+        <section id="tool-image-merge" class="tool-section hidden">
+            <div class="text-center mb-8">
+                <span class="bg-purple-100 text-purple-700 text-xs font-semibold px-3 py-1 rounded-full">Combine Photos</span>
+                <h2 class="text-3xl font-extrabold text-slate-900 mt-2">Merge Images Together</h2>
+                <p class="text-slate-500">Combine multiple images side-by-side or top-to-bottom.</p>
+            </div>
+            <div class="bg-white border-2 border-dashed border-purple-200 rounded-2xl p-8 shadow-sm">
+                <input type="file" id="mergeInput" accept="image/*" multiple class="hidden">
+                <div id="mergePrompt" onclick="document.getElementById('mergeInput').click()" class="cursor-pointer flex flex-col items-center justify-center min-h-[200px]">
+                    <div class="p-4 bg-purple-50 rounded-full text-purple-600 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    </div>
+                    <button class="bg-purple-600 text-white font-medium px-6 py-2.5 rounded-lg">Select 2+ Images</button>
+                    <p class="text-xs text-slate-400 mt-2">Upload multiple pictures to join</p>
+                </div>
+
+                <div id="mergeControls" class="hidden">
+                    <div class="flex justify-center gap-4 mb-6">
+                        <button onclick="setMergeDirection('horizontal')" id="btn-merge-horiz" class="bg-purple-600 text-white text-sm font-medium px-4 py-2 rounded-lg">Horizontal (Side-by-Side)</button>
+                        <button onclick="setMergeDirection('vertical')" id="btn-merge-vert" class="bg-slate-200 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg">Vertical (Top-to-Bottom)</button>
+                    </div>
+                    <div class="flex justify-center mb-6">
+                        <canvas id="mergeCanvas" class="max-w-full max-h-80 border border-slate-200 rounded shadow-sm"></canvas>
+                    </div>
+                    <div class="text-center">
+                        <button onclick="downloadMerged()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-6 py-2.5 rounded-lg">Download Merged Image</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TOOL 3: IMAGE TO PDF ================= -->
+        <section id="tool-img-to-pdf" class="tool-section hidden">
+            <div class="text-center mb-8">
+                <span class="bg-amber-100 text-amber-700 text-xs font-semibold px-3 py-1 rounded-full">PDF Converter</span>
+                <h2 class="text-3xl font-extrabold text-slate-900 mt-2">Convert Images to PDF</h2>
+                <p class="text-slate-500">Convert JPG, PNG, WEBP images into a single high-quality PDF file.</p>
+            </div>
+            <div class="bg-white border-2 border-dashed border-amber-200 rounded-2xl p-8 shadow-sm">
+                <input type="file" id="pdfInput" accept="image/*" multiple class="hidden">
+                <div id="pdfPrompt" onclick="document.getElementById('pdfInput').click()" class="cursor-pointer flex flex-col items-center justify-center min-h-[200px]">
+                    <div class="p-4 bg-amber-50 rounded-full text-amber-600 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    </div>
+                    <button class="bg-amber-600 text-white font-medium px-6 py-2.5 rounded-lg">Select Images</button>
+                    <p class="text-xs text-slate-400 mt-2">Upload one or multiple images for PDF</p>
+                </div>
+
+                <div id="pdfReady" class="hidden text-center">
+                    <p id="pdfStatus" class="text-slate-700 font-medium mb-4">0 images selected</p>
+                    <button onclick="convertToPDF()" class="bg-amber-600 hover:bg-amber-700 text-white font-medium px-6 py-2.5 rounded-lg transition">
+                        Generate & Download PDF
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-6 text-center text-sm text-slate-500">
+        © 2026 [Aapka Naam] Free Tools Hub. All tools work 100% in your browser.
+    </footer>
+
+    <script>
+        // 1. Tab Navigation Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tool-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`tool-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.classList.add('bg-indigo-600', 'text-white');
+            activeBtn.classList.remove('text-slate-600');
+        }
+
+        // 2. BG Remover Logic
+        const bgInput = document.getElementById('bgInput');
+        bgInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            document.getElementById('bgPrompt').classList.add('hidden');
+            document.getElementById('bgLoading').classList.remove('hidden');
+            try {
+                const blob = await imglyRemoveBackground(file);
+                const url = URL.createObjectURL(blob);
+                document.getElementById('bgOutput').src = url;
+                document.getElementById('bgDownload').href = url;
+                document.getElementById('bgLoading').classList.add('hidden');
+                document.getElementById('bgResult').classList.remove('hidden');
+            } catch (err) {
+                alert('Error processing background removal.');
+                document.getElementById('bgLoading').classList.add('hidden');
+                document.getElementById('bgPrompt').classList.remove('hidden');
+            }
+        });
+
+        // 3. Merge Images Logic
+        let mergeImages = [];
+        let mergeDir = 'horizontal';
+        const mergeInput = document.getElementById('mergeInput');
+
+        mergeInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length < 2) {
+                alert("Please select at least 2 images to merge!");
+                return;
+            }
+            mergeImages = [];
+            let loadedCount = 0;
+            files.forEach(file => {
+                const img = new Image();
+                img.onload = () => {
+                    mergeImages.push(img);
+                    loadedCount++;
+                    if (loadedCount === files.length) {
+                        document.getElementById('mergePrompt').classList.add('hidden');
+                        document.getElementById('mergeControls').classList.remove('hidden');
+                        renderMerged();
+                    }
+                };
+                img.src = URL.createObjectURL(file);
+            });
+        });
+
+        function setMergeDirection(dir) {
+            mergeDir = dir;
+            document.getElementById('btn-merge-horiz').className = dir === 'horizontal' ? 'bg-purple-600 text-white text-sm font-medium px-4 py-2 rounded-lg' : 'bg-slate-200 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg';
+            document.getElementById('btn-merge-vert').className = dir === 'vertical' ? 'bg-purple-600 text-white text-sm font-medium px-4 py-2 rounded-lg' : 'bg-slate-200 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg';
+            renderMerged();
+        }
+
+        function renderMerged() {
+            const canvas = document.getElementById('mergeCanvas');
+            const ctx = canvas.getContext('2d');
+            if (mergeImages.length === 0) return;
+
+            if (mergeDir === 'horizontal') {
+                const totalWidth = mergeImages.reduce((sum, img) => sum + img.width, 0);
+                const maxHeight = Math.max(...mergeImages.map(img => img.height));
+                canvas.width = totalWidth;
+                canvas.height = maxHeight;
+                let currentX = 0;
+                mergeImages.forEach(img => {
+                    ctx.drawImage(img, currentX, 0);
+                    currentX += img.width;
+                });
+            } else {
+                const maxWidth = Math.max(...mergeImages.map(img => img.width));
+                const totalHeight = mergeImages.reduce((sum, img) => sum + img.height, 0);
+                canvas.width = maxWidth;
+                canvas.height = totalHeight;
+                let currentY = 0;
+                mergeImages.forEach(img => {
+                    ctx.drawImage(img, 0, currentY);
+                    currentY += img.height;
+                });
+            }
+        }
+
+        function downloadMerged() {
+            const canvas = document.getElementById('mergeCanvas');
+            const link = document.createElement('a');
+            link.download = 'merged-image.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // 4. Image to PDF Logic
+        let pdfFiles = [];
+        const pdfInput = document.getElementById('pdfInput');
+        pdfInput.addEventListener('change', (e) => {
+            pdfFiles = Array.from(e.target.files);
+            if (pdfFiles.length > 0) {
+                document.getElementById('pdfPrompt').classList.add('hidden');
+                document.getElementById('pdfReady').classList.remove('hidden');
+                document.getElementById('pdfStatus').innerText = `${pdfFiles.length} images selected ready for PDF`;
+            }
+        });
+
+        async function convertToPDF() {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF();
+
+            for (let i = 0; i < pdfFiles.length; i++) {
+                if (i > 0) pdf.addPage();
+                const file = pdfFiles[i];
+                const imgData = await new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.readAsDataURL(file);
+                });
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+                pdf.addImage(imgData, 'JPEG', 10, 10, pdfWidth - 20, pdfHeight - 20);
+            }
+            pdf.save('images-converted.pdf');
+        }
+    </script>
+</body>
+</html>
